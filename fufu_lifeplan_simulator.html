@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#173b35">
+<title>夫婦のライフプラン</title>
+<style>
+:root{--green:#173b35;--mint:#e7f1ed;--bg:#f5f7f6;--ink:#20302c;--muted:#66736f;--line:#dce5e1;--white:#fff;--gold:#d5a84f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+header{background:var(--green);color:white;padding:24px 18px 28px}header small{opacity:.75}h1{font-size:23px;margin:7px 0}header p{font-size:13px;opacity:.85;margin:0}
+main{max-width:980px;margin:auto;padding:16px}.tabs{display:flex;gap:8px;overflow:auto;margin:0 0 14px}.tab{border:1px solid var(--line);background:white;border-radius:20px;padding:9px 14px;white-space:nowrap;color:var(--ink)}.tab.active{background:var(--green);color:white;border-color:var(--green)}
+.panel{display:none}.panel.active{display:block}.card{background:white;border:1px solid var(--line);border-radius:15px;padding:16px;margin-bottom:13px;box-shadow:0 2px 8px #173b3508}
+h2{font-size:17px;margin:0 0 12px}h3{font-size:14px;margin:14px 0 8px;color:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}.field input,.field select{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:16px;color:var(--ink)}
+.unit{font-size:11px;color:var(--muted);margin-top:3px}.wide{grid-column:1/-1}.metricgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.metric{background:var(--mint);border-radius:12px;padding:13px}.metric span{display:block;font-size:11px;color:var(--muted)}.metric strong{display:block;font-size:20px;margin-top:4px;color:var(--green)}
+button.action{background:var(--green);color:white;border:0;border-radius:10px;padding:12px 16px;font-size:14px;font-weight:600;width:100%;margin-top:10px}
+.note{font-size:12px;line-height:1.6;color:var(--muted)}canvas{width:100%;height:260px;display:block}table{border-collapse:collapse;width:100%;font-size:12px}th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:600}.scroll{overflow:auto}.tag{display:inline-block;background:#fff4dc;color:#795a18;border-radius:6px;padding:3px 7px;font-size:11px}
+footer{text-align:center;padding:18px;font-size:11px;color:var(--muted)}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.metricgrid{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><small>HOUSEHOLD FINANCIAL PLANNER</small><h1>夫婦のライフプラン</h1><p>住宅・教育・資産運用・老後まで、将来のお金を見える化。</p></header>
+<main>
+<div class="tabs">
+<button class="tab active" data-tab="overview">全体像</button>
+<button class="tab" data-tab="income">家計・資産</button>
+<button class="tab" data-tab="home">住宅</button>
+<button class="tab" data-tab="family">家族・教育</button>
+<button class="tab" data-tab="future">将来予測</button>
+</div>
+<section id="overview" class="panel active">
+<div class="card"><h2>現在の設定</h2><div class="metricgrid" id="summary"></div><p class="note">入力値はいつでも変更できます。まずは初期値を確認し、実際の金額に合わせて調整してください。</p></div>
+<div class="card"><h2>資産推移のイメージ</h2><canvas id="chart"></canvas><p class="note">標準シナリオの概算です。住宅ローン残高を差し引いた純資産を表示します。</p></div>
+<div class="card"><h2>このシミュレーターでできること</h2><p class="note">毎月の貯蓄・NISA積立、住宅購入、子どもの教育費、退職後の取り崩しを年単位で試算します。設定を変えたら「再計算」を押してください。</p><button class="action" onclick="calculate()">再計算する</button></div>
+</section>
+<section id="income" class="panel">
+<div class="card"><h2>家計・現在の資産</h2><div class="grid">
+<div class="field"><label>本人の年齢</label><input id="age" type="number" value="28"></div>
+<div class="field"><label>配偶者の年齢</label><input id="spouseAge" type="number" value="27"></div>
+<div class="field"><label>本人の年収（額面）</label><input id="salary" type="number" value="576" step="1"><div class="unit">万円／年</div></div>
+<div class="field"><label>配偶者の年収（額面）</label><input id="spouseSalary" type="number" value="230"><div class="unit">万円／年</div></div>
+<div class="field"><label>世帯の毎月手取り</label><input id="takehome" type="number" value="40"><div class="unit">万円／月（休業前の目安）</div></div>
+<div class="field"><label>毎月の生活費（住宅費除く）</label><input id="expenses" type="number" value="28"><div class="unit">万円／月</div></div>
+<div class="field"><label>年間ボーナス手取り合計</label><input id="bonus" type="number" value="160"><div class="unit">万円／年・貯蓄に回せる額ではなく手取り総額</div></div>
+<div class="field"><label>現在の現金・預金</label><input id="cash" type="number" value="200"><div class="unit">万円</div></div>
+<div class="field"><label>財形貯蓄</label><input id="savings" type="number" value="130"><div class="unit">万円</div></div>
+<div class="field"><label>持株会</label><input id="shares" type="number" value="190"><div class="unit">万円</div></div>
+<div class="field"><label>毎月のNISA積立（夫婦合計）</label><input id="nisa" type="number" value="1"><div class="unit">万円／月</div></div>
+<div class="field"><label>NISA想定年利</label><input id="return" type="number" value="4" step=".1"><div class="unit">%／年（一定ではありません）</div></div>
+</div></div>
+</section>
+<section id="home" class="panel">
+<div class="card"><h2>住宅購入プラン</h2><div class="grid">
+<div class="field"><label>購入・入居予定年</label><input id="buyYear" type="number" value="2027"></div>
+<div class="field"><label>土地＋建物の総額</label><input id="housePrice" type="number" value="4500"><div class="unit">万円</div></div>
+<div class="field"><label>頭金</label><input id="down" type="number" value="300"><div class="unit">万円</div></div>
+<div class="field"><label>住宅ローン金利</label><input id="rate" type="number" value="1" step=".1"><div class="unit">%／年・一定と仮定</div></div>
+<div class="field"><label>返済期間</label><input id="term" type="number" value="35"><div class="unit">年</div></div>
+<div class="field"><label>購入時諸費用</label><input id="fees" type="number" value="250"><div class="unit">万円</div></div>
+<div class="field"><label>購入後の住居維持費</label><input id="maintenance" type="number" value="3"><div class="unit">万円／月（固定資産税・修繕等の仮置き）</div></div>
+</div><div id="mortgage" class="note"></div></div>
+</section>
+<section id="family" class="panel">
+<div class="card"><h2>家族・教育プラン</h2><div class="grid">
+<div class="field"><label>子どもの人数</label><select id="children"><option>0</option><option selected>2</option><option>1</option><option>3</option></select></div>
+<div class="field"><label>第1子の誕生予定年</label><input id="birthYear" type="number" value="2026"></div>
+<div class="field"><label>第2子との年齢差</label><input id="gap" type="number" value="3"><div class="unit">年</div></div>
+<div class="field"><label>教育費（1人・年間平均）</label><input id="education" type="number" value="80"><div class="unit">万円／年・幼少期〜大学までの平均仮置き</div></div>
+<div class="field"><label>配偶者の休業中の世帯手取り</label><input id="leaveIncome" type="number" value="32"><div class="unit">万円／月・休業期間中の仮置き</div></div>
+<div class="field"><label>休業・時短の影響年数</label><input id="leaveYears" type="number" value="1.5" step=".5"><div class="unit">年</div></div>
+</div><p class="note">教育費は進路（公立・私立）で大きく変わります。ここでは比較用の平均額を置いています。進路別の詳細設定は次の改良で追加できます。</p></div>
+</section>
+<section id="future" class="panel">
+<div class="card"><h2>将来予測</h2><div class="grid">
+<div class="field"><label>本人の退職年齢</label><input id="retireAge" type="number" value="65"></div>
+<div class="field"><label>退職金（夫婦合計）</label><input id="retirement" type="number" value="1500"><div class="unit">万円・仮置き</div></div>
+<div class="field"><label>退職後の生活費</label><input id="oldExpenses" type="number" value="25"><div class="unit">万円／月</div></div>
+<div class="field"><label>退職後の年金収入（夫婦合計）</label><input id="pension" type="number" value="22"><div class="unit">万円／月・概算仮置き</div></div>
+<div class="field"><label>本人の昇給率</label><input id="growth" type="number" value="1.5" step=".1"><div class="unit">%／年・額面ベース</div></div>
+</div><button class="action" onclick="calculate()">この条件で再計算</button></div>
+<div class="card"><h2>年ごとのシミュレーション</h2><div class="scroll"><table><thead><tr><th>年</th><th>本人年齢</th><th>年間収支</th><th>金融資産</th><th>ローン残高</th><th>純資産</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+<div class="card"><p class="note"><span class="tag">試算上の注意</span><br>この試作版は家計の意思決定を助ける概算ツールです。税・社会保険、育休給付の細かな条件、住宅ローン控除、物価上昇、運用の変動、年金見込額、車の買替え等は簡略化しています。結果を購入・投資判断に使う前に、実際の見積りや公的資料で確認してください。</p></div>
+</section>
+<footer>入力内容はこのブラウザ内に保存されます。外部サーバーには送信しません。</footer>
+</main>
+<script>
+const ids=['age','spouseAge','salary','spouseSalary','takehome','expenses','bonus','cash','savings','shares','nisa','return','buyYear','housePrice','down','rate','term','fees','maintenance','children','birthYear','gap','education','leaveIncome','leaveYears','retireAge','retirement','oldExpenses','pension','growth'];
+const v=id=>Number(document.getElementById(id).value)||0;
+const yen=n=>Math.round(n).toLocaleString('ja-JP')+'万円';
+function mortgagePayment(principal,annual,years){if(principal<=0)return 0;let r=annual/1200,n=years*12;return r===0?principal/n:principal*r/(1-Math.pow(1+r,-n));}
+function calculate(){
+ let now=new Date().getFullYear(),age=v('age'),assets=v('cash')+v('savings')+v('shares'),loan=Math.max(0,v('housePrice')-v('down')),payment=mortgagePayment(loan,v('rate'),v('term'))*12/10000;
+ document.getElementById('mortgage').innerHTML=`想定借入額：<b>${yen(loan)}</b> ／ 毎月返済：約 <b>${Math.round(payment*10000/12).toLocaleString()}円</b> ／ 年間返済：約 <b>${yen(payment)}</b>`;
+ let netIncome=v('takehome')*12+v('bonus'), invest=v('nisa')*12, rows=[], chart=[];
+ let cashAssets=assets, portfolio=0, balance=0, bought=false, endAge=95, firstChild=v('birthYear'), n=v('children');
+ for(let y=now;y<=now+(endAge-age);y++){
+   let a=age+(y-now), annualIncome=netIncome*Math.pow(1+v('growth')/100,y-now);
+   if(y>=now && y<now+v('leaveYears')) annualIncome=v('leaveIncome')*12+v('bonus')*.5;
+   let living=v('expenses')*12;
+   if(a>=v('retireAge')) annualIncome=v('pension')*12;
+   let homeCost=0, edu=0, loanPay=0;
+   if(y>=v('buyYear')){
+     if(!bought){cashAssets-=v('down')+v('fees');balance=loan;bought=true;}
+     homeCost=v('maintenance')*12;loanPay=Math.min(balance,payment);
+     let r=v('rate')/1200, interest=balance*r*12, principal=Math.max(0,loanPay-interest);balance=Math.max(0,balance-principal);
+   }
+   for(let i=0;i<n;i++){let childAge=y-(firstChild+i*v('gap'));if(childAge>=0&&childAge<22)edu+=v('education');}
+   let retired=a>=v('retireAge'); if(a===v('retireAge')) cashAssets+=v('retirement');
+   let spending=retired?v('oldExpenses')*12:living;
+   let flow=annualIncome-spending-homeCost-loanPay-edu-invest;
+   cashAssets+=flow;
+   // NISA assets compound separately; contributions continue until retirement
+   if(a<v('retireAge')) portfolio=portfolio*(1+v('return')/100)+invest; else portfolio=portfolio*(1+v('return')/100);
+   let totalAssets=cashAssets+portfolio;
+   rows.push({y,a,flow,assets:totalAssets,loan:balance,net:totalAssets-balance});
+   chart.push(totalAssets-balance);
+ }
+ const last=rows[rows.length-1],at65=rows.find(x=>x.a===v('retireAge'))||last;
+ document.getElementById('summary').innerHTML=[
+ ['現在の金融資産',yen(assets)],['住宅ローン借入予定',yen(loan)],['毎月のローン返済',Math.round(payment*10000/12).toLocaleString()+'円'],['65歳時点の純資産',yen(at65.net)]
+ ].map(x=>`<div class="metric"><span>${x[0]}</span><strong>${x[1]}</strong></div>`).join('');
+ document.getElementById('rows').innerHTML=rows.filter((x,i)=>i%2===0||i===rows.length-1).map(x=>`<tr><td>${x.y}</td><td>${x.a}歳</td><td>${yen(x.flow)}</td><td>${yen(x.assets)}</td><td>${yen(x.loan)}</td><td>${yen(x.net)}</td></tr>`).join('');
+ drawChart(rows);
+ localStorage.setItem('lifeplan-v1',JSON.stringify(Object.fromEntries(ids.map(id=>[id,document.getElementById(id).value]))));
+}
+function drawChart(rows){let c=document.getElementById('chart'),ctx=c.getContext('2d'),w=c.clientWidth,h=260,dpr=window.devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);
+ let vals=rows.map(r=>r.net),min=Math.min(0,...vals),max=Math.max(1,...vals),pad=28;
+ ctx.strokeStyle='#dce5e1';ctx.lineWidth=1;for(let i=0;i<4;i++){let y=pad+(h-2*pad)*i/3;ctx.beginPath();ctx.moveTo(28,y);ctx.lineTo(w-8,y);ctx.stroke();}
+ ctx.strokeStyle='#173b35';ctx.lineWidth=2.5;ctx.beginPath();vals.forEach((v,i)=>{let x=28+(w-40)*i/Math.max(1,vals.length-1),y=h-pad-(v-min)/(max-min)*(h-2*pad);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+ ctx.fillStyle='#66736f';ctx.font='10px sans-serif';ctx.fillText(yen(max),4,13);ctx.fillText(yen(min),4,h-8);
+}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab,.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.tab).classList.add('active');if(b.dataset.tab==='overview')drawChart(window._rows||[]);}));
+let saved=localStorage.getItem('lifeplan-v1');if(saved){try{let o=JSON.parse(saved);ids.forEach(id=>{if(o[id]!==undefined)document.getElementById(id).value=o[id]})}catch(e){}}
+calculate();
+</script>
+</body></html>
